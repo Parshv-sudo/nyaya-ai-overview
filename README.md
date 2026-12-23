@@ -52,11 +52,15 @@ flowchart LR
 
 ## Engineering Highlights
 
-- **Code Splitting:** Heavy views (`PdfViewerPanel`, `SettingsView`, `LibraryView`, `UserProfileView`, `DocumentsList`, modals) are lazy-loaded via `React.lazy` + `Suspense` with a shared `PageLoader` skeleton.
+- **Code Splitting & Bundle Performance:** Heavy views (`PdfViewerPanel`, `DocumentsList`, `SettingsView`, `LibraryView`, `UserProfileView`, modals) are lazy-loaded via `React.lazy` + `Suspense` and paired with Rollup `manualChunks` — reducing the main app bundle by **67%** (`1,097.59 kB` → **`356.69 kB` / `99.91 kB` gzipped**) with **zero Vite warnings**.
+- **Frontend Testing:** Component & utility tests powered by **Vitest + React Testing Library** (`npm test`) covering Zod validation, DRF server error mapping (`formErrors.test.ts`), auth flow errors (`LoginScreen.test.tsx`), and accessible dialogs (`InviteMemberModal.test.tsx`).
 - **Resilience:** App-wide `ErrorBoundary` with recovery actions, `isError` retry banners, and graceful empty/offline states.
-- **Forms & Validation:** `LoginScreen`, `WorkspaceSetupScreen`, and `InviteMemberModal` use `react-hook-form` + `zod` with `aria-invalid`, `role="alert"` inline feedback, and DRF error mapping (`src/utils/formErrors.ts`).
+- **Forms & Validation:** `LoginScreen`, `WorkspaceSetupScreen`, `InviteMemberModal`, and `SettingsView` use `react-hook-form` + `zod` with `aria-invalid`, `role="alert"` inline feedback, and DRF error mapping (`src/utils/formErrors.ts`).
 - **Accessibility:** Keyboard `Escape` dismissal, `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, and visible focus rings on dialogs and controls.
 - **Security & Durable Storage:** Tenant-authorized private media served via `/media/<id>` backed by **Azure Blob Storage** (when configured) or local Postgres bytes in dev; SPA rewrites and security headers configured in `frontend/vercel.json`.
+- **Notable Debugging Catches:**
+  - Discovered Python's `.gitignore` `lib/` pattern was silently ignoring `frontend/src/lib/queryClient.ts` before deployment — added `!frontend/src/lib/` to prevent a broken Vercel build.
+  - Found `ingest_document_view` always wrote uploads to Postgres `file_data` even when cloud storage was configured — branched cleanly on `USE_AZURE_STORAGE` so uploads stream durably to Azure Blob Storage while preserving local dev behavior.
 
 ---
 
@@ -104,9 +108,12 @@ cd backend && python manage.py test core.tests.DeploymentConfigurationTests core
 > **Full source code is maintained in a private repository.**
 > Recruiters and hiring engineers are welcome to request read-only access or a clean snapshot during the interview process.
 
-Selected frontend engineering excerpts included in [`excerpts/`](./excerpts):
+Selected frontend engineering excerpts included in [excerpts/](./excerpts):
 
-- [`excerpts/queryClient.ts`](./excerpts/queryClient.ts) — TanStack Query configuration (`staleTime`, `gcTime`, retry policy, and typed query keys).
-- [`excerpts/DataContext.tsx`](./excerpts/DataContext.tsx) — Server-state layer built on `useQuery` + `useMutation` with optimistic updates, rollback on error, and snake_case/camelCase API transforms.
-- [`excerpts/formErrors.ts`](./excerpts/formErrors.ts) — Shared helper mapping Django REST Framework validation errors directly onto `react-hook-form` fields via `setError`.
-- [`excerpts/vite.config.ts`](./excerpts/vite.config.ts) — Vendor chunk splitting configuration reducing the initial app bundle from ~1.1 MB to ~377 kB.
+- [excerpts/queryClient.ts](./excerpts/queryClient.ts) — TanStack Query configuration (staleTime, gcTime, retry policy, typed query keys).
+- [excerpts/DataContext.tsx](./excerpts/DataContext.tsx) — Server-state layer built on useQuery + useMutation with optimistic updates and rollback.
+- [excerpts/formErrors.ts](./excerpts/formErrors.ts) — Shared DRF-to-react-hook-form validation error mapper.
+- [excerpts/formErrors.test.ts](./excerpts/formErrors.test.ts) — Vitest unit tests for DRF error mapping.
+- [excerpts/InviteMemberModal.test.tsx](./excerpts/InviteMemberModal.test.tsx) — React Testing Library tests for keyboard accessibility and conditional Zod validation.
+- [excerpts/vite.config.ts](./excerpts/vite.config.ts) — Rollup manualChunks configuration cutting the main bundle by 67% (~1.1 MB -> ~357 kB / 99.9 kB gzip).
+
